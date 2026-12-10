@@ -2,7 +2,7 @@
   "name": "dutch-clearing-launch",
   "version": "1.0.0",
   "private": true,
-  "description": "A descending-price launch enforced as a floor on what the pool will sell at, so a token opens at the price the first real buyer is willing to pay rather than the price the deployer guessed.",
+  "description": "A Uniswap v4 hook that runs a descending-price launch as a decaying floor on what the pool will sell the launched token at.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -13,14 +13,15 @@
     "uniswap",
     "uniswap-v4",
     "uniswap-hooks",
+    "uniswap-v4-hooks",
+    "solidity",
+    "foundry",
     "defi",
     "amm",
-    "solidity",
-    "launch",
-    "auction",
+    "token-launch",
+    "dutch-auction",
     "price-discovery",
-    "anti-snipe",
-    "oracle-free"
+    "anti-snipe"
   ],
   "scripts": {
     "build": "node web/build.mjs",

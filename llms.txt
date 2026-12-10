@@ -1,12 +1,13 @@
 # dutch-clearing-launch
 
-> A descending-price launch enforced as a floor on what the pool will sell at, so a token opens at the price the first real buyer is willing to pay rather than the price the deployer guessed.
+> DutchClearingLaunch is a Uniswap v4 hook that runs a descending-price launch as a floor on what the pool will sell the launched token at: the floor falls linearly from a start price to a floor price, and any buy that fills below it is reverted.
 
 dutch-clearing-launch is an open-source repository by nirholas, part of the three.ws ecosystem.
 
 ## Docs
 
 - [README](https://github.com/nirholas/dutch-clearing-launch/blob/HEAD/README.md): install, usage and reference
+- [FAQ](https://github.com/nirholas/dutch-clearing-launch/blob/HEAD/README.md#faq)
 - [How it works](https://github.com/nirholas/dutch-clearing-launch/blob/HEAD/README.md#how-it-works)
 - [Prior art](https://github.com/nirholas/dutch-clearing-launch/blob/HEAD/README.md#prior-art)
 - [Where it does not help](https://github.com/nirholas/dutch-clearing-launch/blob/HEAD/README.md#where-it-does-not-help)

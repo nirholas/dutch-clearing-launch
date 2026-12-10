@@ -4,7 +4,7 @@ Operating notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and ot
 
 ## What this repository is
 
-A descending-price launch enforced as a floor on what the pool will sell at, so a token opens at the price the first real buyer is willing to pay rather than the price the deployer guessed.
+DutchClearingLaunch is a Uniswap v4 hook that runs a descending-price launch as a floor on what the pool will sell the launched token at: the floor falls linearly from a start price to a floor price, and any buy that fills below it is reverted.
 
 - Homepage: https://dutch-clearing-launch.pages.dev
 - Source: https://github.com/nirholas/dutch-clearing-launch
@@ -13,31 +13,39 @@ A descending-price launch enforced as a floor on what the pool will sell at, so 
 
 ## Repository layout
 
-- `docs/`
-- `lib/`
-- `script/`
-- `src/`
-- `test/`
-- `web/`
-- `README.md`
-- `LICENSE`
-- `package.json`
-
-Tests live in `test/`. Add or update a test next to the code you change.
+- `src/hooks/DutchClearingLaunchHook.sol`: the hook (callbacks `afterInitialize`, `afterSwap`; mask `0x1040`).
+- `src/base/`: `ForgeHook` (OpenZeppelin `BaseHook` plus metadata), `ForgeMetadata`, `PoolConfigurable` (per-pool `configure`, locked once the pool exists).
+- `src/libraries/`: `Chains` (PoolManager address book) and `FeeMath`. `src/interfaces/IHookMetadata.sol`: the on-chain metadata interface.
+- `src/demo/`: `DemoRouter` and `DemoToken`, used by the local demo only.
+- `test/DutchClearingLaunchHook.t.sol`: hook tests (including a fuzz test).
+- `script/Deploy.s.sol`: mines a CREATE2 salt and deploys with the chain's `PoolManager`. `script/DeployLocal.s.sol`: local demo deployment.
+- `hook.json`: generated manifest that `specURI()` points at. `web/`: the static site (`node web/build.mjs`, output in the gitignored `web/dist`). `docs/`: deploying and integrating notes.
+- `lib/`: git submodules (forge-std, v4-core, v4-periphery, uniswap-hooks, openzeppelin-contracts).
 
 ## Setup
 
 ```bash
-npm install
+git clone --recurse-submodules https://github.com/nirholas/dutch-clearing-launch
+cd dutch-clearing-launch
 ```
 
 ## Commands
 
 | Task | Command |
 |---|---|
-| build | `npm run build` |
+| build | `forge build` |
+| test | `forge test` |
+| build the site | `node web/build.mjs` |
 
-Run the test and lint commands above before you consider a change finished. If a command fails on code you did not touch, say so in your report instead of silently skipping it.
+There is no npm install step: `package.json` only holds metadata and script aliases.
+
+## Rules for this repo
+
+- The hook has no owner and no admin function. Do not add one.
+- `configure` terms are final once the pool exists. Keep that property.
+- Prices are what the buyer pays per unit received, fee included. Keep `buyIsZeroForOne` semantics as documented.
+- Compute the address mask from `getHookPermissions()` (`0x1040`) and keep `script/Deploy.s.sol` `FLAGS` equal to it.
+- Never claim a deployment: `hook.json` addresses are deterministic and have no code at them.
 
 ## Conventions
 
