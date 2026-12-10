@@ -33,9 +33,10 @@ import {FeeMath} from "../libraries/FeeMath.sol";
  *
  * This does it with a constraint instead of a curve. The pool is an ordinary v4 pool. The hook computes a floor price
  * that decays from `startPriceX96` to `floorPriceX96` over `duration`, and rejects any swap that buys the launched
- * token below it. Nothing forces the price down; the schedule simply refuses to sell cheaply yet. When a buyer
- * accepts, the pool's own price moves above the floor and the constraint stops binding, which is the auction
- * clearing. When the schedule expires it stops binding forever and the pool is a normal pool.
+ * token below it. Nothing forces the price down; the schedule simply refuses to sell cheaply yet. The pool's price
+ * is whatever `initialize` set and only swaps move it, so the floor falls toward the pool's price. Buys are refused
+ * until the floor has come down to the price the pool is selling at, and the first buy that passes is the auction
+ * clearing. When the schedule expires the constraint stops binding and the pool is a normal pool.
  *
  * Three properties fall out of doing it this way. Sniping the first block is pointless, because the first block's
  * floor is the start price and there is no discount to capture. Selling is never restricted, at any point in the
@@ -49,7 +50,7 @@ import {FeeMath} from "../libraries/FeeMath.sol";
  * @custom:slug dutch-clearing-launch
  * @custom:family Launch
  * @custom:prior-art Liquidity bootstrapping pools (Balancer LBPs, and the Uni LBP and LBP Hook submissions for v4) run the descent through a weight schedule, which needs a weighted curve. Fair-launch and anti-snipe hooks address the same problem through fees or allowlists. Expressing the auction as a decaying floor price on an otherwise ordinary pool, so the curve is untouched and the constraint simply stops binding once demand arrives, is the contribution here.
- * @custom:limitation It sets a floor on the execution price, so it cannot stop somebody buying at a price far above the floor: it prevents a cheap fill, not an expensive one. A launch with no buyers at any price simply runs the schedule out and becomes an ordinary pool at the floor, which is the correct outcome but not a rescue. And because the floor binds only on buys of the launched token, a pool whose currencies are the other way round must be configured with `buyIsZeroForOne` set accordingly or the constraint will guard the wrong side.
+ * @custom:limitation It sets a floor on the execution price, so it cannot stop somebody buying at a price far above the floor: it prevents a cheap fill, not an expensive one. A launch with no buyers at any price simply runs the schedule out and becomes an ordinary pool at whatever price it was initialized at, because the floor only constrains buyers and never moves the pool price, which is the correct outcome but not a rescue. And because the floor binds only on buys of the launched token, a pool whose currencies are the other way round must be configured with `buyIsZeroForOne` set accordingly or the constraint will guard the wrong side.
  * @custom:chains base,arbitrum,unichain,robinhood,ethereum,optimism,polygon,bnb
  */
 contract DutchClearingLaunchHook is ForgeHook, PoolConfigurable {
