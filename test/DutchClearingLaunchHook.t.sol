@@ -201,4 +201,45 @@ contract DutchClearingLaunchHookTest is ForgeTest {
     function buy(uint256 amount) external returns (BalanceDelta) {
         return swap(poolKey, false, -int256(amount), ZERO_BYTES);
     }
+
+    /// @dev A second pool where the launched token is currency1, so buying it means paying currency0
+    /// (`buyIsZeroForOne == true`). The schedule compares what the buyer pays per unit received, so here the prices
+    /// are currency0 per currency1, the inverse of the other direction. The pool opens at four currency1 per
+    /// currency0, which is 0.25 currency0 per currency1, and the schedule runs from 4 down to 0.125.
+    function _inverseDirectionPool() private returns (PoolKey memory other) {
+        other = poolKey;
+        other.tickSpacing = 30;
+        hook.configure(
+            other,
+            DutchClearingLaunchHook.Config({
+                startPriceX96: START_PRICE,
+                floorPriceX96: uint160((uint256(1) << 96) / 8),
+                startTime: startTime,
+                duration: DURATION,
+                buyIsZeroForOne: true
+            })
+        );
+        manager.initialize(other, 2 * SQRT_PRICE_1_1);
+        modifyLiquidityRouter.modifyLiquidity(other, ModifyLiquidityParams(-60000, 60000, 1e19, bytes32(0)), ZERO_BYTES);
+    }
+
+    function test_buyIsZeroForOne_pricesThePurchaseAsCurrency0PerCurrency1() public {
+        PoolKey memory other = _inverseDirectionPool();
+
+        // The buy costs about 0.25 currency0 per currency1, well below the opening floor of 4.
+        vm.expectRevert();
+        swap(other, true, -1e15, ZERO_BYTES);
+
+        // Still below the floor at the halfway point (about 2.06)...
+        vm.warp(startTime + DURATION / 2);
+        vm.expectRevert();
+        swap(other, true, -1e15, ZERO_BYTES);
+
+        // ...and above it once the floor has fallen under 0.25, which happens about 97% of the way through.
+        vm.warp(startTime + (DURATION * 99) / 100);
+        BalanceDelta delta = swap(other, true, -1e15, ZERO_BYTES);
+        assertLt(delta.amount0(), 0);
+        assertGt(delta.amount1(), 0);
+        assertLt(hook.clearingPriceX96(other.toId()), uint256(PRICE_1_1) / 2, "priced as currency0 per currency1");
+    }
 }

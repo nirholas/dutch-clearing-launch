@@ -55,7 +55,9 @@ import {FeeMath} from "../libraries/FeeMath.sol";
 contract DutchClearingLaunchHook is ForgeHook, PoolConfigurable {
     /// @notice Per-pool parameters, fixed at initialization.
     struct Config {
-        /// @notice Floor price at the start of the schedule, as a Q96 ratio of currency1 per currency0.
+        /// @notice Floor price at the start of the schedule, as a Q96 ratio of what the buyer pays per unit of the token they
+        /// receive, in raw token units: currency1 per currency0 when `buyIsZeroForOne` is false, currency0 per currency1
+        /// when it is true. The price includes the pool fee, because it is computed from the swap's final delta.
         uint160 startPriceX96;
         /// @notice Floor price once the schedule has run out. Must be at or below `startPriceX96`.
         uint160 floorPriceX96;
